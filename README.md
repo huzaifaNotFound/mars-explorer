@@ -4,6 +4,12 @@ Mars Explorer is a keyboard-only interactive website for exploring all of humani
 
 The site is built around a 3D Mars globe that can be rotated using the arrow keys. There is no cursor-based interaction; the entire experience is designed to be navigated from the keyboard.
 
+## Screenshots
+<img width="719" height="699" alt="image" src="https://github.com/user-attachments/assets/6599a72e-7243-492c-ab3f-4343eea16c1e" />
+<img width="1906" height="920" alt="image" src="https://github.com/user-attachments/assets/0650ddc1-dc6a-41c8-bc41-81c22f724e25" />
+<img width="1900" height="930" alt="image" src="https://github.com/user-attachments/assets/53cec52e-fd32-4683-a10c-12e72297b02a" />
+<img width="1874" height="922" alt="image" src="https://github.com/user-attachments/assets/80e3f81d-f46b-4787-8b0a-05e0e7c763d7" />
+
 ## Features
 
 
