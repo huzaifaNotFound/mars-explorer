@@ -28,6 +28,7 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
   const globeRef = useRef();
   const glowTextureRef = useRef();
   const resetButtonRef = useRef();
+  const creditButtonRef = useRef();
   const globeContainerRef = useRef();
   const panelApiRef = useRef(null);
   const [mode, setMode] = useState("globe");
@@ -131,6 +132,7 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
     globeRef,
     globeContainerRef,
     resetButtonRef,
+    creditButtonRef,
     mode,
     setMode,
     focusedIndex,
@@ -204,6 +206,7 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
       <ResetBtn
         globeRef={globeRef}
         resetButtonRef={resetButtonRef}
+        creditButtonRef={creditButtonRef}
         globeContainerRef={globeContainerRef}
         onReset={exitToGlobe}
         pressedKeys={pressedKeys}

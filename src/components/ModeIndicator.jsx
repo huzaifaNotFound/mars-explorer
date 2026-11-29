@@ -148,6 +148,21 @@ export default function ModeIndicator({ mode, focusZone = "view", pressedKeys, h
           </>
         )}
 
+        {context === "credit" && (
+          <>
+            <Hint label="Back">
+              <Keycap tone="amber" pressed={down("h")}>
+                H
+              </Keycap>
+            </Hint>
+            <Hint label="Open">
+              <Keycap tone="primary" pressed={down("Enter")}>
+                Enter
+              </Keycap>
+            </Hint>
+          </>
+        )}
+
         {context === "reset" && (
           <>
             <Hint label="Back">

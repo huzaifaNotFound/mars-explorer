@@ -1,4 +1,6 @@
-function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, onReset, pressedKeys }) {
+const PROFILE_URL = "https://github.com/huzaifaNotFound";
+
+function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, creditButtonRef, onReset, pressedKeys }) {
   const handleReset = () => {
     if (!globeRef.current) return;
     globeRef.current.pointOfView({ lat: 0, lng: 0, altitude: 2.5 }, 800);
@@ -10,7 +12,12 @@ function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, onReset, presse
     });
   };
 
+  const openProfile = () => {
+    window.open(PROFILE_URL, "_blank", "noopener,noreferrer");
+  };
+
   const rPressed = !!pressedKeys?.has("r");
+  const hPressed = !!pressedKeys?.has("h");
 
   return (
     <>
@@ -20,24 +27,72 @@ function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, onReset, presse
       </span>
       <span className="absolute top-17 left-60 font-mono text-base text-text-muted capitalize">A SEARCH FOR LIFE</span>
 
-      <div className="absolute bottom-28 left-12 z-6 font-inter text-text-primary bg-bg-primary rounded-sm border border-white/15 p-5">
-        <div className="text-lg mb-3 font-space">Mars</div>
+      <div className="absolute bottom-28 left-12 z-6 flex flex-col items-start gap-3">
+        <button
+          ref={creditButtonRef}
+          tabIndex={-1}
+          onClick={openProfile}
+          title="by M. Huzaifa (H)"
+          className="
+                relative
+                font-mono
+                flex items-center gap-1.5
+                px-4.5 py-2.5
+        bg-bg-primary
+            rounded-sm
+            border border-accent-amber/30
+          text-text-primary
+            text-base font-medium
+            cursor-pointer
+            backdrop-blur-[6px]
+            tracking-wider
+            transition-all duration-200 ease-in-out
 
-        <div className="grid grid-cols-[auto_auto] gap-x-8 gap-y-1 text-base">
-          <span className="text-text-muted font-mono">Diameter</span>
-          <span className="text-text- font-mono">6,779 km</span>
+            focus-visible:outline-2
+            focus-visible:outline-dashed
+         focus-visible:outline-text-primary
+            focus-visible:outline-offset-4
+          focus-visible:bg-bg-surface
+            focus-visible:shadow-[0_0_10px_rgba(138,102,89,0.25)]
+            focus-visible:-translate-y-px
+             group "
+        >
+          <span
+            className={`absolute -top-5 -right-5 flex items-center justify-center w-8 h-7 px-1 text-sm font-mono font-semibold leading-none rounded border border-accent-amber pointer-events-none group-focus:-translate-y-1 group-focus:translate-x-1 transition-all duration-400 ease-in-out ${
+              hPressed ? "bg-accent-amber/60 text-text-primary scale-90" : "bg-accent-amber/20 text-accent-amber"
+            }`}
+          >
+            H
+          </span>
+          <span className="flex flex-col items-start gap-1">
+            <span className="flex items-center gap-1.5">
+              Made by M. Huzaifa
+            </span>
+            <span className="hidden group-focus:block font-mono text-sm font-normal tracking-normal text-accent-amber">
+              github.com/huzaifaNotFound
+            </span>
+          </span>
+        </button>
 
-          <span className="text-text-muted font-mono">Day Length</span>
-          <span className="text-text- font-mono">24h 39m 35s (called sol)</span>
+        <div className="font-inter text-text-primary bg-bg-primary rounded-sm border border-white/15 p-5">
+          <div className="text-lg mb-3 font-space">Mars</div>
 
-          <span className="text-text-muted font-mono">Gravity</span>
-          <span className="text-text- font-mono">3.71 m/s²</span>
+          <div className="grid grid-cols-[auto_auto] gap-x-8 gap-y-1 text-base">
+            <span className="text-text-muted font-mono">Diameter</span>
+            <span className="text-text- font-mono">6,779 km</span>
 
-          <span className="text-text-muted font-mono">Avg. Temp.</span>
-          <span className="text-text- font-mono">-63 °C</span>
+            <span className="text-text-muted font-mono">Day Length</span>
+            <span className="text-text- font-mono">24h 39m 35s (called sol)</span>
 
-          <span className="text-text-muted font-mono">Moons</span>
-          <span className="text-text- font-mono">Phobos, Deimos</span>
+            <span className="text-text-muted font-mono">Gravity</span>
+            <span className="text-text- font-mono">3.71 m/s²</span>
+
+            <span className="text-text-muted font-mono">Avg. Temp.</span>
+            <span className="text-text- font-mono">-63 °C</span>
+
+            <span className="text-text-muted font-mono">Moons</span>
+            <span className="text-text- font-mono">Phobos, Deimos</span>
+          </div>
         </div>
       </div>
 
@@ -75,9 +130,7 @@ function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, onReset, presse
           <span
             id="r"
             className={`absolute -top-5 -right-5 flex items-center justify-center w-8 h-7 px-1 text-sm font-mono font-semibold leading-none rounded border border-accent-amber pointer-events-none group-focus:-translate-y-1 group-focus:translate-x-1 transition-all duration-400 ease-in-out ${
-              rPressed
-                ? "bg-accent-amber/60 text-text-primary scale-90"
-                : "bg-accent-amber/20 text-accent-amber"
+              rPressed ? "bg-accent-amber/60 text-text-primary scale-90" : "bg-accent-amber/20 text-accent-amber"
             }`}
           >
             R

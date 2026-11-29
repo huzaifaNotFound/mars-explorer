@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import usePressedKeys from "./usePressedKeys";
 
 const SPEED = 0.45;
-const DISCRETE = new Set(["r", "l", "a", "d", "e", "Escape", "Enter"]);
+const DISCRETE = new Set(["r", "h", "l", "a", "d", "e", "Escape", "Enter"]);
 const ACTION_COOLDOWN_MS = 340;
 
 export default function useGlobeKeyboard({
   globeRef,
   globeContainerRef,
   resetButtonRef,
+  creditButtonRef,
   mode,
   setMode,
   focusedIndex,
@@ -114,15 +115,32 @@ export default function useGlobeKeyboard({
     focusGlobe();
   }, [applyMode, focusGlobe, setSelectedMission, setZone]);
 
+  const stashZone = useCallback(() => {
+    const zone = zoneRef.current;
+    if (zone !== "reset" && zone !== "credit") {
+      previousZoneRef.current = zone;
+    }
+  }, []);
+
   const toggleReset = useCallback(() => {
     if (zoneRef.current === "reset") {
       setZone(previousZoneRef.current);
       focusGlobe();
     } else {
-      previousZoneRef.current = zoneRef.current;
+      stashZone();
       resetButtonRef.current?.focus();
     }
-  }, [focusGlobe, resetButtonRef, setZone]);
+  }, [focusGlobe, resetButtonRef, setZone, stashZone]);
+
+  const toggleCredit = useCallback(() => {
+    if (zoneRef.current === "credit") {
+      setZone(previousZoneRef.current);
+      focusGlobe();
+    } else {
+      stashZone();
+      creditButtonRef.current?.focus();
+    }
+  }, [creditButtonRef, focusGlobe, setZone, stashZone]);
 
   const toggleLink = useCallback(() => {
     if (modeRef.current !== "panel") return;
@@ -151,8 +169,9 @@ export default function useGlobeKeyboard({
 
     const onFocus = () => {
       if (zoneRef.current === "reset") return;
-
-      previousZoneRef.current = zoneRef.current;
+      if (zoneRef.current !== "credit") {
+        previousZoneRef.current = zoneRef.current;
+      }
       setZone("reset");
     };
 
@@ -170,6 +189,34 @@ export default function useGlobeKeyboard({
       btn.removeEventListener("blur", onBlur);
     };
   }, [resetButtonRef, setZone]);
+
+  useEffect(() => {
+    const btn = creditButtonRef?.current;
+
+    if (!btn) return;
+
+    const onFocus = () => {
+      if (zoneRef.current === "credit") return;
+      if (zoneRef.current !== "reset") {
+        previousZoneRef.current = zoneRef.current;
+      }
+      setZone("credit");
+    };
+
+    const onBlur = () => {
+      if (zoneRef.current === "credit") {
+        setZone(previousZoneRef.current);
+      }
+    };
+
+    btn.addEventListener("focus", onFocus);
+    btn.addEventListener("blur", onBlur);
+
+    return () => {
+      btn.removeEventListener("focus", onFocus);
+      btn.removeEventListener("blur", onBlur);
+    };
+  }, [creditButtonRef, setZone]);
 
   useEffect(() => {
     const tick = () => {
@@ -281,10 +328,29 @@ export default function useGlobeKeyboard({
         return;
       }
 
+      if (key === "h") {
+        e.preventDefault();
+
+        if (zone !== "zoom") {
+          toggleCredit();
+        }
+
+        return;
+      }
+
       if (zone === "reset") {
         if (key === "Escape") {
           e.preventDefault();
           toggleReset();
+        }
+
+        return;
+      }
+
+      if (zone === "credit") {
+        if (key === "Escape") {
+          e.preventDefault();
+          toggleCredit();
         }
 
         return;
@@ -485,6 +551,7 @@ export default function useGlobeKeyboard({
     openMission,
     setFocusedIndex,
     setSelectedMission,
+    toggleCredit,
     toggleLink,
     toggleReset,
     toggleZoom,
