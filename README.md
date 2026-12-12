@@ -57,10 +57,4 @@ Mission panels include some of the most notable photographs associated with each
 
 
 
-## AI Usage
-
-In the production of this project I used AI several times. Mostly I used for debugging through antigravity, and at few placed I used chat gpt's help to plan the logic building.
-
-
-
 Also If you love this project please make sure to star this repo :)
