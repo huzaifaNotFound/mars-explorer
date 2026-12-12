@@ -49,7 +49,14 @@ body {
   translate: -50% 0;
   white-space: nowrap;
   padding: 0.125rem 0.25rem;
-  transition: scale 150ms ease, background-color 150ms ease, color 150ms ease;
+  transition: scale 150ms ease, color 150ms ease;
+}
+
+/* Extend the hover and click area without moving the text or its outline. */
+.mission-marker span::after {
+  content: "";
+  position: absolute;
+  inset: -4px -6px;
 }
 
 .mission-marker.label-above span {
@@ -70,19 +77,9 @@ body {
   z-index: 30 !important; /* CSS2DRenderer sets an inline depth order. */
 }
 
-.mission-marker:hover span {
-  color: var(--color-accent-amber);
-  background-color: rgb(19 19 19 / 90%);
-  border-radius: 0.2rem;
-  box-shadow: 0 0 0 1px rgb(216 183 102 / 65%);
-}
-
-.mission-marker:hover::before {
-  content: "";
-  position: absolute;
-  inset: 0.15rem;
-  border: 1px solid var(--color-accent-amber);
-  border-radius: 50%;
+.mission-marker:not([aria-current]):hover span {
+  scale: 1.15;
+  color: #ffe44d;
 }
 
 .globe-dragging, .globe-dragging .mission-marker {
