@@ -10,9 +10,7 @@ function App() {
   return (
     <>
     <DesktopOnly>
-      {showWelcome && (
-        <WelcomeScreen onClose={() => setShowWelcome(false)} />
-      )}
+      <WelcomeScreen open={showWelcome} onClose={() => setShowWelcome(false)} />
 
       <main inert={showWelcome} className="isolate w-screen h-screen overflow-hidden bg-bg-primary">
         <MarsGlobe keyboardEnabled={!showWelcome} />

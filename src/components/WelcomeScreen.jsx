@@ -2,20 +2,21 @@ import { useEffect, useRef } from "react";
 import missions from "../assets/surfacemissions.json";
 import "./welcome.css";
 
-export default function WelcomeScreen({ onClose }) {
+export default function WelcomeScreen({ open, onClose }) {
   const enterButton = useRef(null);
 
   useEffect(() => {
+    if (!open) return;
     function handleKey(event) {
       if (event.key === "Tab") enterButton.current?.focus();
       if (event.key === "Escape" || event.key === "Enter") onClose();
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose]);
+  }, [open, onClose]);
 
   return (
-    <section className="welcome" aria-labelledby="welcome-title">
+    <section className="welcome" aria-labelledby="welcome-title" hidden={!open} inert={!open}>
       <div className="welcome-content">
         <h1 id="welcome-title">
           <span className="sr-only">Mars Explorer</span>

@@ -45,7 +45,7 @@ const GLOW_SCALE = 0.05;
 const MARKER_ALTITUDE = 0.02;
 export default function MarsGlobe({ keyboardEnabled = true }) {
   const globeRef = useRef();
-  const glowTextureRef = useRef();
+  const glowMaterialRef = useRef();
   const resetButtonRef = useRef();
   const creditButtonRef = useRef();
   const globeContainerRef = useRef();
@@ -78,10 +78,25 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
   }, []);
 
   useEffect(() => {
-    glowTextureRef.current = createGlowTexture();
-    return () => glowTextureRef.current?.dispose();
+    const material = new THREE.SpriteMaterial({
+      map: createGlowTexture(),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    glowMaterialRef.current = material;
+    return () => {
+      material.map.dispose();
+      material.dispose();
+    };
   }, []);
-  const onGlobeReady = useWelcomeView(globeRef, dimensions, !keyboardEnabled);
+  const onGlobeReady = useWelcomeView({
+    globeRef,
+    globeContainerRef,
+    glowMaterialRef,
+    dimensions,
+    welcome: !keyboardEnabled,
+  });
 
   const marsPointsBase = useMemo(() => {
     return surfaceMissions.flatMap((mission) =>
@@ -94,13 +109,12 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
     );
   }, []);
   const marsPoints = useMemo(() => {
-    if (!keyboardEnabled) return [];
     return marsPointsBase.map((point, index) => ({
       ...point,
       index,
       isFocused: (mode === "navigate" || mode === "panel") && index === focusedIndex,
     }));
-  }, [marsPointsBase, mode, focusedIndex, keyboardEnabled]);
+  }, [marsPointsBase, mode, focusedIndex]);
   useEffect(() => {
     if ((mode === "navigate" || mode === "panel") && globeRef.current && marsPointsBase.length > 0) {
       const point = marsPointsBase[focusedIndex];
@@ -111,14 +125,7 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
   const makeGlowObject = useCallback(() => {
     const radius = globeRef.current?.getGlobeRadius?.() ?? 100;
     const size = radius * GLOW_SCALE;
-    const material = new THREE.SpriteMaterial({
-      map: glowTextureRef.current,
-      color: 0xffffff,
-      transparent: true,
-      depthWrite: false,
-      depthTest: true,
-    });
-    const sprite = new THREE.Sprite(material);
+    const sprite = new THREE.Sprite(glowMaterialRef.current);
     sprite.scale.set(size, size, 1);
     return sprite;
   }, []);
@@ -155,9 +162,7 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
       {/* Keep native orbit/zoom gestures off the canvas. The wrapper owns
           rotation so that dragging a label also respects the speed limit. */}
       <div
-        className={`isolate h-full w-full cursor-grab touch-none select-none [&_canvas]:pointer-events-none ${
-          keyboardEnabled ? "" : "welcome-sky"
-        }`}
+        className="globe-sky isolate h-full w-full cursor-grab touch-none select-none [&_canvas]:pointer-events-none"
         {...dragHandlers}
         onClick={(event) => {
           const marker = event.target.closest(".mission-marker");
@@ -172,13 +177,12 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
             onGlobeReady={onGlobeReady}
             globeImageUrl="/textures/mars-color.webp"
             bumpImageUrl="/textures/mars-texture.webp"
-            backgroundColor={keyboardEnabled ? "#05070a" : "rgba(0,0,0,0)"}
-            backgroundImageUrl={keyboardEnabled ? "/starsbg1.jpg" : null}
+            backgroundColor="rgba(0,0,0,0)"
             animateIn={false}
             enablePointerInteraction={false}
             showAtmosphere={true}
-            atmosphereColor={keyboardEnabled ? "#cb7b52" : "#ffa469"}
-            atmosphereAltitude={keyboardEnabled ? 0.12 : 0.08}
+            atmosphereColor="#cb7b52"
+            atmosphereAltitude={0.12}
             objectsData={marsPoints}
             objectLat="lat"
             objectLng="lng"
@@ -193,7 +197,7 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
           />
         )}
       </div>
-      <div hidden={!keyboardEnabled}>
+      <div className="globe-controls" hidden={!keyboardEnabled}>
         <ResetBtn
           globeRef={globeRef}
           resetButtonRef={resetButtonRef}

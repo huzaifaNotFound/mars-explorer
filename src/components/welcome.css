@@ -1,6 +1,19 @@
-/* Keep the stars at a separate scale from the close-up of the planet. */
-.welcome-sky {
+/* A continuous sky behind the transparent canvas, including while textures load. */
+.globe-sky {
   background: #05070a url("/starsbg1.jpg") 50% 63% / max(205%, 2300px) auto;
+}
+
+.welcome[hidden] {
+  opacity: 0;
+  display: none;
+}
+
+.globe-controls, .mission-marker {
+  opacity: var(--map-opacity, 1);
+}
+
+[data-map-hidden] :is(.globe-controls, .mission-marker) {
+  pointer-events: none;
 }
 
 .welcome {
@@ -87,6 +100,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .welcome {
+    transition: opacity 180ms ease-out, display 180ms allow-discrete;
+  }
+
   .welcome-enter svg {
     transition: translate 220ms ease-out;
   }
