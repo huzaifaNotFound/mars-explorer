@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 const DRAG_THRESHOLD = 5;
 const MAX_DEGREES_PER_SECOND = 120;
+const NAVIGATION_EXIT_COSINE = Math.cos(65 * Math.PI / 180);
 
 export function rotateGlobe(globe, deltaLat, deltaLng) {
   const { lat, lng } = globe.pointOfView();
@@ -67,10 +68,12 @@ export default function useGlobeDrag({ globeRef, enabled, navigationTarget, exit
     const globe = globeRef.current;
     rotateGlobe(globe, dy * scale, -dx * scale);
     if (navigationTarget && !drag.zoomOut) {
-      // A negative dot product means the site is more than 90° from the
-      // camera, even near the poles or across the longitude seam.
+      // Normalize both directions so the angular cutoff is independent of zoom.
       const site = globe.getCoords(navigationTarget.lat, navigationTarget.lng);
-      if (globe.camera().position.dot(site) < 0) {
+      const camera = globe.camera().position;
+      const cosAngle = camera.dot(site) / (camera.length() * globe.getGlobeRadius());
+      // Allow for floating-point rounding at exactly 65°.
+      if (cosAngle < NAVIGATION_EXIT_COSINE - 1e-12) {
         exitToGlobe();
         drag.zoomOut = () => globe.pointOfView({ altitude: 2.5 }, 800);
       }
