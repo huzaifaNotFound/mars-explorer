@@ -14,7 +14,7 @@ function App() {
         <WelcomeScreen onClose={() => setShowWelcome(false)} />
       )}
 
-      <main className="w-screen h-screen overflow-hidden bg-bg-primary">
+      <main inert={showWelcome} className="isolate w-screen h-screen overflow-hidden bg-bg-primary">
         <MarsGlobe keyboardEnabled={!showWelcome} />
       </main>
       

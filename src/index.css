@@ -20,13 +20,77 @@
   --font-space: "Space Grotesk";
 }
 
-*{
-  cursor: none !important;
-  pointer-events: none !important;
-  user-select: none !important;
-  scroll-behavior: none;
-  overflow: hidden imo !important;
-  overscroll-behavior: none !important;
+body {
+  overscroll-behavior: none;
+}
+
+@layer base {
+  button, a {
+    cursor: pointer;
+    user-select: none;
+  }
+}
+
+/* The globe library positions the button at the landing site. The label
+   sits below it so both the glowing point and the name are clickable. */
+.mission-marker {
+  width: 1.5rem;
+  height: 1.5rem;
+  pointer-events: auto;
+  font: 500 0.75rem "JetBrains Mono", monospace;
+  color: var(--color-text-primary);
+  text-shadow: 0 0 0.25rem black;
+}
+
+.mission-marker span {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: 0.125rem 0.25rem;
+  transition: scale 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.mission-marker.label-above span {
+  top: auto;
+  bottom: 100%;
+}
+
+.mission-marker[aria-current] span {
+  scale: 1.4;
+  color: var(--color-accent-amber);
+  font-weight: 700;
+  text-shadow: 0 0 0.75rem rgb(242 184 75 / 80%);
+  outline: 0.125rem dashed var(--color-text-primary);
+  outline-offset: 0.25rem;
+}
+
+.mission-marker:hover {
+  z-index: 30 !important; /* CSS2DRenderer sets an inline depth order. */
+}
+
+.mission-marker:hover span {
+  color: var(--color-accent-amber);
+  background-color: rgb(19 19 19 / 90%);
+  border-radius: 0.2rem;
+  box-shadow: 0 0 0 1px rgb(216 183 102 / 65%);
+}
+
+.mission-marker:hover::before {
+  content: "";
+  position: absolute;
+  inset: 0.15rem;
+  border: 1px solid var(--color-accent-amber);
+  border-radius: 50%;
+}
+
+.globe-dragging, .globe-dragging .mission-marker {
+  cursor: grabbing;
+}
+
+.globe-dragging .mission-marker {
+  pointer-events: none;
 }
 
 html {

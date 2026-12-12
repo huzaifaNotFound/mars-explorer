@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { rotateGlobe } from "./useGlobeDrag";
 import usePressedKeys from "./usePressedKeys";
 
 const SPEED = 0.45;
@@ -101,10 +102,13 @@ export default function useGlobeKeyboard({
     selectedMissionRef.current = null;
     setSelectedMission(null);
 
+    if (panelOriginRef.current === "globe") {
+      globeRef.current?.pointOfView({ altitude: 2.5 }, 500);
+    }
     applyMode(panelOriginRef.current);
     setZone("view");
     focusGlobe();
-  }, [applyMode, focusGlobe, setSelectedMission, setZone]);
+  }, [applyMode, focusGlobe, globeRef, setSelectedMission, setZone]);
 
   const exitToGlobe = useCallback(() => {
     selectedMissionRef.current = null;
@@ -152,6 +156,7 @@ export default function useGlobeKeyboard({
   const toggleZoom = useCallback(() => {
     if (modeRef.current !== "panel") return;
 
+    focusGlobe();
     if (zoneRef.current === "zoom") {
       setZone("view");
       return;
@@ -160,7 +165,7 @@ export default function useGlobeKeyboard({
     if (!panelApiRef?.current?.photoCount) return;
 
     setZone("zoom");
-  }, [panelApiRef, setZone]);
+  }, [focusGlobe, panelApiRef, setZone]);
 
   useEffect(() => {
     const btn = resetButtonRef?.current;
@@ -218,12 +223,145 @@ export default function useGlobeKeyboard({
     };
   }, [creditButtonRef, setZone]);
 
+  const stepMission = useCallback((dir) => {
+    const points = marsPointsBaseRef.current;
+
+    if (!points.length) return;
+
+    const next =
+      (focusedIndexRef.current + dir + points.length) %
+      points.length;
+
+    focusedIndexRef.current = next;
+    setFocusedIndex(next);
+
+    if (modeRef.current === "panel") {
+      selectedMissionRef.current = points[next];
+      setSelectedMission(points[next]);
+    }
+  }, [setFocusedIndex, setSelectedMission]);
+
+  const toggleNavigation = useCallback(() => {
+    const mode = modeRef.current;
+    const pov = globeRef.current?.pointOfView();
+
+    if (mode === "navigate") {
+      if (pov) {
+        globeRef.current.pointOfView(
+          {
+            lat: pov.lat,
+            lng: pov.lng,
+            altitude: 2.5,
+          },
+          800
+        );
+      }
+
+      applyMode("globe");
+      focusGlobe();
+
+      return;
+    }
+
+    const points = marsPointsBaseRef.current;
+
+    if (pov && points.length > 0) {
+      let minIndex = 0;
+      let minDistance = Infinity;
+
+      points.forEach((point, index) => {
+        const x =
+          (((point.lng - pov.lng + 540) % 360) - 180) *
+          Math.cos(
+            ((pov.lat + point.lat) / 2) *
+              (Math.PI / 180)
+          );
+
+        const y = point.lat - pov.lat;
+
+        const distanceSq = x * x + y * y;
+
+        if (distanceSq < minDistance) {
+          minDistance = distanceSq;
+          minIndex = index;
+        }
+      });
+
+      focusedIndexRef.current = minIndex;
+      setFocusedIndex(minIndex);
+    }
+
+    applyMode("navigate");
+    focusGlobe();
+  }, [applyMode, focusGlobe, globeRef, setFocusedIndex]);
+
+  const changePhoto = useCallback((dir) => {
+    focusGlobe();
+    if (zoneRef.current !== "zoom") setZone("view");
+    if (dir < 0) panelApiRef.current?.prevPhoto();
+    else panelApiRef.current?.nextPhoto();
+  }, [focusGlobe, panelApiRef, setZone]);
+
+  // Key presses and the matching controls in the bottom bar share actions.
+  const activateControl = useCallback((key) => {
+    const mode = modeRef.current;
+    const zone = zoneRef.current;
+    const direction = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
+
+    if (key === "r" && zone !== "zoom") return toggleReset();
+    if (key === "h" && zone !== "zoom") return toggleCredit();
+
+    if (zone === "reset" || zone === "credit") {
+      const reset = zone === "reset";
+      if (key === "Escape") return reset ? toggleReset() : toggleCredit();
+      if (key === "Enter") (reset ? resetButtonRef : creditButtonRef).current?.click();
+      return;
+    }
+
+    if (key === "Escape") {
+      if (zone === "zoom") return toggleZoom();
+      if (mode === "panel") return closePanel();
+      return toggleNavigation();
+    }
+
+    if (mode === "panel") {
+      if (key === "e") return toggleZoom();
+      if (zone === "zoom") {
+        if (direction) changePhoto(direction);
+        return;
+      }
+
+      if (key === "l") return toggleLink();
+      if (zone === "link") {
+        if (key === "Enter") {
+          toggleLink();
+          const url = selectedMissionRef.current?.mission?.external_link;
+          if (url) window.open(url, "_blank", "noopener,noreferrer");
+        }
+        return;
+      }
+
+      if (key === "a" || key === "d") return changePhoto(key === "a" ? -1 : 1);
+      if (direction) stepMission(direction);
+    } else if (mode === "navigate") {
+      if (direction) stepMission(direction);
+      if (key === "Enter") openMission(focusedIndexRef.current);
+    } else if (globeRef.current && key.startsWith("Arrow")) {
+      const vertical = key === "ArrowUp" ? 1 : key === "ArrowDown" ? -1 : 0;
+      rotateGlobe(globeRef.current, vertical * 6, direction * 6);
+    }
+  }, [
+    changePhoto, closePanel, creditButtonRef, globeRef, openMission, resetButtonRef,
+    stepMission, toggleCredit, toggleLink, toggleNavigation, toggleReset, toggleZoom,
+  ]);
+
   useEffect(() => {
+    const held = keysPressed.current;
     const tick = () => {
       if (
         !enabled ||
         !globeRef.current ||
-        keysPressed.current.size === 0 ||
+        held.size === 0 ||
         modeRef.current !== "globe" ||
         zoneRef.current !== "view"
       ) {
@@ -235,43 +373,25 @@ export default function useGlobeKeyboard({
 
       let { lat, lng } = pov;
 
-      if (keysPressed.current.has("ArrowUp")) {
+      if (held.has("ArrowUp")) {
         lat = Math.min(lat + SPEED, 90);
       }
 
-      if (keysPressed.current.has("ArrowDown")) {
+      if (held.has("ArrowDown")) {
         lat = Math.max(lat - SPEED, -90);
       }
 
-      if (keysPressed.current.has("ArrowLeft")) {
+      if (held.has("ArrowLeft")) {
         lng -= SPEED;
       }
 
-      if (keysPressed.current.has("ArrowRight")) {
+      if (held.has("ArrowRight")) {
         lng += SPEED;
       }
 
       globeRef.current.pointOfView({ lat, lng }, 0);
 
       rafId.current = requestAnimationFrame(tick);
-    };
-
-    const stepMission = (dir) => {
-      const points = marsPointsBaseRef.current;
-
-      if (!points.length) return;
-
-      const next =
-        (focusedIndexRef.current + dir + points.length) %
-        points.length;
-
-      focusedIndexRef.current = next;
-      setFocusedIndex(next);
-
-      if (modeRef.current === "panel") {
-        selectedMissionRef.current = points[next];
-        setSelectedMission(points[next]);
-      }
     };
 
     const onKeyDown = (e) => {
@@ -292,7 +412,6 @@ export default function useGlobeKeyboard({
       const isArrow = key.startsWith("Arrow");
 
       const mode = modeRef.current;
-      const zone = zoneRef.current;
 
       const discrete =
         DISCRETE.has(key) ||
@@ -300,7 +419,7 @@ export default function useGlobeKeyboard({
           (key === "ArrowLeft" || key === "ArrowRight"));
 
       if (discrete && e.repeat) {
-        if (isArrow) e.preventDefault();
+        e.preventDefault();
         return;
       }
 
@@ -318,211 +437,23 @@ export default function useGlobeKeyboard({
         lastActionAt.current = now;
       }
 
-      if (key === "r") {
-        e.preventDefault();
-
-        if (zone !== "zoom") {
-          toggleReset();
-        }
-
+      if (!discrete && !isArrow) return;
+      e.preventDefault();
+      if (mode === "globe" && zoneRef.current === "view" && isArrow) {
+        held.add(key);
+        if (!rafId.current) rafId.current = requestAnimationFrame(tick);
         return;
       }
 
-      if (key === "h") {
-        e.preventDefault();
-
-        if (zone !== "zoom") {
-          toggleCredit();
-        }
-
-        return;
-      }
-
-      if (zone === "reset") {
-        if (key === "Escape") {
-          e.preventDefault();
-          toggleReset();
-        }
-
-        return;
-      }
-
-      if (zone === "credit") {
-        if (key === "Escape") {
-          e.preventDefault();
-          toggleCredit();
-        }
-
-        return;
-      }
-
-      if (key === "Escape") {
-        e.preventDefault();
-
-        if (zone === "zoom") {
-          setZone("view");
-          return;
-        }
-
-        if (mode === "panel") {
-          closePanel();
-          return;
-        }
-
-        const pov = globeRef.current?.pointOfView();
-
-        if (mode === "navigate") {
-          if (pov) {
-            globeRef.current.pointOfView(
-              {
-                lat: pov.lat,
-                lng: pov.lng,
-                altitude: 2.5,
-              },
-              800
-            );
-          }
-
-          applyMode("globe");
-          focusGlobe();
-
-          return;
-        }
-
-        const points = marsPointsBaseRef.current;
-
-        if (pov && points.length > 0) {
-          let minIndex = 0;
-          let minDistance = Infinity;
-
-          points.forEach((point, index) => {
-            const x =
-              (point.lng - pov.lng) *
-              Math.cos(
-                ((pov.lat + point.lat) / 2) *
-                  (Math.PI / 180)
-              );
-
-            const y = point.lat - pov.lat;
-
-            const distanceSq = x * x + y * y;
-
-            if (distanceSq < minDistance) {
-              minDistance = distanceSq;
-              minIndex = index;
-            }
-          });
-
-          focusedIndexRef.current = minIndex;
-          setFocusedIndex(minIndex);
-        }
-
-        applyMode("navigate");
-        focusGlobe();
-
-        return;
-      }
-
-      if (
-        document.activeElement !==
-        globeContainerRef.current
-      ) {
-        return;
-      }
-
-      if (mode === "panel") {
-        if (key === "e") {
-          e.preventDefault();
-          toggleZoom();
-          return;
-        }
-
-        if (zone === "zoom") {
-          if (key === "ArrowRight") {
-            e.preventDefault();
-            panelApiRef?.current?.nextPhoto?.();
-          } else if (key === "ArrowLeft") {
-            e.preventDefault();
-            panelApiRef?.current?.prevPhoto?.();
-          }
-
-          return;
-        }
-
-        if (key === "l") {
-          e.preventDefault();
-          toggleLink();
-          return;
-        }
-
-        if (zone === "link") {
-          if (key === "Enter") {
-            e.preventDefault();
-            toggleLink()
-
-            const url =
-              selectedMissionRef.current?.mission
-                ?.external_link;
-
-            if (url) {
-              window.open(
-                url,
-                "_blank",
-                "noopener,noreferrer"
-              );
-            }
-          }
-
-          return;
-        }
-
-        if (key === "ArrowRight") {
-          e.preventDefault();
-          stepMission(1);
-        } else if (key === "ArrowLeft") {
-          e.preventDefault();
-          stepMission(-1);
-        } else if (key === "a") {
-          panelApiRef?.current?.prevPhoto?.();
-        } else if (key === "d") {
-          panelApiRef?.current?.nextPhoto?.();
-        }
-
-        return;
-      }
-
-      if (mode === "navigate") {
-        if (key === "ArrowRight") {
-          e.preventDefault();
-          stepMission(1);
-        } else if (key === "ArrowLeft") {
-          e.preventDefault();
-          stepMission(-1);
-        } else if (key === "Enter") {
-          e.preventDefault();
-          openMission(focusedIndexRef.current);
-        }
-
-        return;
-      }
-
-      if (isArrow) {
-        e.preventDefault();
-
-        keysPressed.current.add(key);
-
-        if (!rafId.current) {
-          rafId.current = requestAnimationFrame(tick);
-        }
-      }
+      activateControl(key);
     };
 
     const onKeyUp = (e) => {
-      keysPressed.current.delete(e.key);
+      held.delete(e.key);
     };
 
     const onBlur = () => {
-      keysPressed.current.clear();
+      held.clear();
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -539,25 +470,9 @@ export default function useGlobeKeyboard({
         rafId.current = null;
       }
 
-      keysPressed.current.clear();
+      held.clear();
     };
-  }, [
-    globeRef,
-    globeContainerRef,
-    panelApiRef,
-    applyMode,
-    closePanel,
-    focusGlobe,
-    openMission,
-    setFocusedIndex,
-    setSelectedMission,
-    toggleCredit,
-    toggleLink,
-    toggleReset,
-    toggleZoom,
-    setZone,
-    enabled,
-  ]);
+  }, [activateControl, enabled, globeRef]);
 
   return {
     pressedKeys,
@@ -565,5 +480,8 @@ export default function useGlobeKeyboard({
     openMission,
     closePanel,
     exitToGlobe,
+    toggleZoom,
+    changePhoto,
+    activateControl,
   };
 }

@@ -16,7 +16,7 @@ export default function WelcomeScreen({ onClose }) {
       <section className="w-[50vw] max-w-2xl border border-white/15 bg-bg-primary px-7 py-6 rounded-sm">
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <span className="font-mono text-xs tracking-[0.18em] text-text-muted"> MARS / EXPLORER </span>
-          <span className="font-mono text-xs text-text-muted"> ESC </span>
+          <button onClick={onClose} aria-label="Close welcome" className="font-mono text-xs text-text-muted hover:text-text-primary"> ESC </button>
         </div>
         <div className="py-5">
           <h1 className="font-space text-3xl font-semibold tracking-tight text-text-primary"> Mars Explorer </h1>
@@ -48,18 +48,18 @@ export default function WelcomeScreen({ onClose }) {
           </p>
 
           <p className="mt-3 max-w-xl text-sm leading-6 text-accent-red">
-            This is a keyboard-only experience. Your cursor will not work here. Use the keyboard to explore.
+            You can also drag Mars to rotate it and click a mission to open it.
           </p>
         </div>
 
     
 
         <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
-          <span className="font-mono text-[11px] tracking-wide text-text-muted"> KEYBOARD NAVIGATION ONLY </span>
+          <span className="font-mono text-[11px] tracking-wide text-text-muted"> KEYBOARD &amp; MOUSE </span>
 
-          <span className="border border-accent-amber/40 bg-accent-amber/10 px-2.5 py-1.5 rounded-sm font-inter text-xs text-accent-amber">
+          <button onClick={onClose} className="border border-accent-amber/40 bg-accent-amber/10 hover:bg-accent-amber/25 px-2.5 py-1.5 rounded-sm font-inter text-xs text-accent-amber">
             ESC TO BEGIN
-          </span>
+          </button>
         </div>
       </section>
     </div>
