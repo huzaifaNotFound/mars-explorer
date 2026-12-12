@@ -1,8 +1,6 @@
 # Mars Explorer
 
-Mars Explorer is a keyboard-only interactive website for exploring all of humanity's attempt of ever touching the Martian surface, through a 3D globe.
-
-The site is built around a 3D Mars globe that can be rotated using the arrow keys. There is no cursor-based interaction; the entire experience is designed to be navigated from the keyboard.
+Mars Explorer is an interactive 3D globe of Mars. Explore the landing sites, stories and photographs of missions that reached the Martian surface using a mouse, a keyboard, or both.
 
 ## Screenshots
 <img width="719" height="699" alt="image" src="https://github.com/user-attachments/assets/6599a72e-7243-492c-ab3f-4343eea16c1e" />
@@ -15,17 +13,17 @@ The site is built around a 3D Mars globe that can be rotated using the arrow key
 
 ### Interactive Mars Globe
 
-* Rotate the Mars globe using the arrow keys.
+* Drag to rotate Mars or use the arrow keys.
 * Explore the planet from different angles.
 * Rover locations are displayed directly on the globe.
 
-### Keyboard-Only Navigation
+### Mouse and Keyboard Navigation
 
-The entire website is built to be used without a cursor or a mouse. So your mouse won't work here ;)
+Hover over a landing site to highlight it. Click the dot or its label to open the mission. You can also click the shortcut buttons along the bottom of the screen.
 
 ### Surface Missions
 
-Press `Esc` to enter the mission navigation interface and browse the project's collection of Mars surface missions.
+Press `Esc` or click **Navigate missions** to browse the project's collection of Mars surface missions.
 Each mission is associated with its location on Mars.
 
 ### Mission Details
@@ -41,7 +39,7 @@ Opening a mission displays a dedicated information panel containing:
 
 ### Mission Photography
 
-Mission panels include some of the most notable photographs associated with each mission, providing visual context alongside the mission information.
+Click a mission photo to enlarge it. Use the left and right arrows to browse the photos, then click the image, the backdrop, or the close button to return.
 
 ## Controls
 

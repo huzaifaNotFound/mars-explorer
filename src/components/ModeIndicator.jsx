@@ -14,28 +14,51 @@ const CSS = `
 }
 `;
 
-function Hint({ label, children }) {
+function Hint({ label, onClick, children }) {
+  const Tag = onClick ? "button" : "div";
   return (
-    <div className="flex items-center space-x-1 whitespace-nowrap">
+    <Tag
+      onClick={onClick}
+      className={`flex items-center space-x-1 whitespace-nowrap text-text-muted ${
+        onClick ? "hover:text-text-primary hover:brightness-125 active:scale-95" : ""
+      }`}
+    >
       {children}
-      <span className="text-text-muted ml-2">{label}</span>
-    </div>
+      <span className="ml-2">{label}</span>
+    </Tag>
   );
 }
 
-export default function ModeIndicator({ mode, focusZone = "view", pressedKeys, hasLink = false, photoCount = 0 }) {
+export default function ModeIndicator({ mode, focusZone = "view", pressedKeys, hasLink = false, photoCount = 0, onAction }) {
   const down = (k) => !!pressedKeys?.has(k);
   const context = focusZone === "view" ? mode : focusZone;
 
-  const arrow = (dir) => (
-    <Keycap key={dir} icon tone="secondary" pressed={down(ARROW_KEY[dir])}>
-      <Arrow dir={dir} className="w-5 h-5" />
-    </Keycap>
+  const arrow = (dir) => {
+    const label = context === "globe"
+      ? `Rotate ${dir}`
+      : `${dir === "left" ? "Previous" : "Next"} ${context === "zoom" ? "photo" : "mission"}`;
+    const key = ARROW_KEY[dir];
+
+    return (
+      <button aria-label={label} onClick={() => onAction(key)} className="flex hover:brightness-150 active:scale-90">
+        <Keycap icon tone="secondary" pressed={down(key)}>
+          <Arrow dir={dir} className="w-5 h-5" />
+        </Keycap>
+      </button>
+    );
+  };
+
+  const action = (key, tone, label) => (
+    <Hint label={label} onClick={() => onAction(key)}>
+      <Keycap tone={tone} pressed={down(key)}>
+        {key === "Escape" ? "Esc" : key.length === 1 ? key.toUpperCase() : key}
+      </Keycap>
+    </Hint>
   );
 
   return (
-    <div
-      className={`absolute bottom-0 right-0 z-50 flex items-center justify-center bg-bg-surface rounded-tl-sm font-mono text-base text-text-primary border border-white/10 pointer-events-none w-auto min-w-120 px-7 h-14`}
+    <div role="group" aria-label="Navigation controls"
+      className={`absolute bottom-0 right-0 z-50 flex items-center justify-center bg-bg-surface rounded-tl-sm font-mono text-base text-text-primary border border-white/10 select-none w-auto min-w-120 px-7 h-14`}
     >
       <style>{CSS}</style>
 
@@ -55,11 +78,7 @@ export default function ModeIndicator({ mode, focusZone = "view", pressedKeys, h
               {arrow("right")}
             </div>
             <span className="text-text-muted whitespace-nowrap">Rotate the Globe</span>
-            <Hint label="Navigate missions">
-              <Keycap tone="green" pressed={down("Escape")}>
-                Esc
-              </Keycap>
-            </Hint>
+            {action("Escape", "green", "Navigate missions")}
           </>
         )}
 
@@ -69,16 +88,8 @@ export default function ModeIndicator({ mode, focusZone = "view", pressedKeys, h
               {arrow("left")}
               {arrow("right")}
             </Hint>
-            <Hint label="Info">
-              <Keycap tone="primary" pressed={down("Enter")}>
-                Enter
-              </Keycap>
-            </Hint>
-            <Hint label="Globe view">
-              <Keycap tone="green" pressed={down("Escape")}>
-                Esc
-              </Keycap>
-            </Hint>
+            {action("Enter", "primary", "Info")}
+            {action("Escape", "green", "Globe view")}
           </>
         )}
 
@@ -90,91 +101,49 @@ export default function ModeIndicator({ mode, focusZone = "view", pressedKeys, h
             </Hint>
             {photoCount > 1 && (
               <Hint label="Photos">
-                <Keycap tone="green" pressed={down("a")}>
-                  A
-                </Keycap>
-                <Keycap tone="green" pressed={down("d")}>
-                  D
-                </Keycap>
+                <button aria-label="Previous photo" onClick={() => onAction("a")} className="hover:brightness-150 active:scale-90">
+                  <Keycap tone="green" pressed={down("a")}>A</Keycap>
+                </button>
+                <button aria-label="Next photo" onClick={() => onAction("d")} className="hover:brightness-150 active:scale-90">
+                  <Keycap tone="green" pressed={down("d")}>D</Keycap>
+                </button>
               </Hint>
             )}
-            {hasLink && (
-              <Hint label="Link">
-                <Keycap tone="amber" pressed={down("l")}>
-                  L
-                </Keycap>
-              </Hint>
-            )}
-            {photoCount > 0 && (
-              <Hint label="Enlarge">
-                <Keycap tone="primary" pressed={down("e")}>
-                  E
-                </Keycap>
-              </Hint>
-            )}
-            <Hint label="Back">
-              <Keycap tone="red" pressed={down("Escape")}>
-                Esc
-              </Keycap>
-            </Hint>
+            {hasLink && action("l", "amber", "Link")}
+            {photoCount > 0 && action("e", "primary", "Enlarge")}
+            {action("Escape", "red", "Back")}
           </>
         )}
 
         {context === "link" && (
           <>
-            <Hint label="Back">
-              <Keycap tone="amber" pressed={down("l")}>
-                L
-              </Keycap>
-            </Hint>
-            <Hint label="Open">
-              <Keycap tone="primary" pressed={down("Enter")}>
-                Enter
-              </Keycap>
-            </Hint>
+            {action("l", "amber", "Back")}
+            {action("Enter", "primary", "Open")}
           </>
         )}
         {context === "zoom" && (
           <>
-            <Hint label="Photos">
-              {arrow("left")}
-              {arrow("right")}
-            </Hint>
-            <Hint label="Back">
-              <Keycap tone="red" pressed={down("e")}>
-                E
-              </Keycap>
-            </Hint>
+            {photoCount > 1 && (
+              <Hint label="Photos">
+                {arrow("left")}
+                {arrow("right")}
+              </Hint>
+            )}
+            {action("e", "red", "Back")}
           </>
         )}
 
         {context === "credit" && (
           <>
-            <Hint label="Back">
-              <Keycap tone="amber" pressed={down("h")}>
-                H
-              </Keycap>
-            </Hint>
-            <Hint label="Open">
-              <Keycap tone="primary" pressed={down("Enter")}>
-                Enter
-              </Keycap>
-            </Hint>
+            {action("h", "amber", "Back")}
+            {action("Enter", "primary", "Open")}
           </>
         )}
 
         {context === "reset" && (
           <>
-            <Hint label="Back">
-              <Keycap tone="amber" pressed={down("r")}>
-                R
-              </Keycap>
-            </Hint>
-            <Hint label="Reset">
-              <Keycap tone="primary" pressed={down("Enter")}>
-                Enter
-              </Keycap>
-            </Hint>
+            {action("r", "amber", "Back")}
+            {action("Enter", "primary", "Reset")}
           </>
         )}
       </div>

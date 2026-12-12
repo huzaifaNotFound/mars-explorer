@@ -6,6 +6,24 @@ import ResetBtn from "./ResetBtn";
 import MissionPanel from "./missionPanel";
 import ModeIndicator from "./ModeIndicator";
 import useGlobeKeyboard from "../hooks/useGlobeKeyboard";
+import useGlobeDrag from "../hooks/useGlobeDrag";
+
+// Put the northern label above its dot for closely spaced landing sites.
+const LABEL_ABOVE = new Set(["viking-1", "insight", "opportunity", "perseverance"]);
+
+function makeMissionMarker(point) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "mission-marker";
+  if (LABEL_ABOVE.has(point.mission.id)) button.classList.add("label-above");
+  button.dataset.index = point.index;
+  if (point.isFocused) button.setAttribute("aria-current", "true");
+  const label = document.createElement("span");
+  label.textContent = point.mission.name;
+  button.appendChild(label);
+  return button;
+}
+
 function createGlowTexture() {
   const size = 128;
   const canvas = document.createElement("canvas");
@@ -37,8 +55,8 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
   const [photoCount, setPhotoCount] = useState(0);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   useEffect(() => {
-    globeContainerRef.current?.focus();
-  }, []);
+    if (keyboardEnabled) globeContainerRef.current?.focus();
+  }, [keyboardEnabled]);
   useEffect(() => {
     const container = globeContainerRef.current;
     if (!container) return;
@@ -104,6 +122,7 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
   const marsPoints = useMemo(() => {
     return marsPointsBase.map((point, index) => ({
       ...point,
+      index,
       isFocused: (mode === "navigate" || mode === "panel") && index === focusedIndex,
     }));
   }, [marsPointsBase, mode, focusedIndex]);
@@ -128,7 +147,10 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
     sprite.scale.set(size, size, 1);
     return sprite;
   }, []);
-  const { pressedKeys, focusZone, exitToGlobe } = useGlobeKeyboard({
+  const {
+    pressedKeys, focusZone, exitToGlobe, openMission, closePanel,
+    activateControl, toggleZoom, changePhoto,
+  } = useGlobeKeyboard({
     globeRef,
     globeContainerRef,
     resetButtonRef,
@@ -143,66 +165,56 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
     panelApiRef,
     enabled: keyboardEnabled,
   });
+  const dragHandlers = useGlobeDrag(globeRef, keyboardEnabled && focusZone !== "zoom");
+
   return (
-    <div className="relative h-full w-full pointer-events-auto outline-none" tabIndex={-1} ref={globeContainerRef}>
-      {dimensions.width > 0 && dimensions.height > 0 && (
-      <Globe
-      width={dimensions.width}
-  height={dimensions.height}
-        ref={globeRef}
-        globeImageUrl="/textures/mars-color.webp"
-        bumpImageUrl="/textures/mars-texture.webp"
-        backgroundColor="#05070a"
-        backgroundImageUrl="/starsbg1.jpg"
-        animateIn={true}
-        enablePointerInteraction={true}
-        showAtmosphere={true}
-        atmosphereColor="#cb7b52"
-        atmosphereAltitude={0.12}
-        objectsData={marsPoints}
-        objectLat="lat"
-        objectLng="lng"
-        objectAltitude={MARKER_ALTITUDE}
-        objectFacesSurface={false}
-        objectThreeObject={makeGlowObject}
-        htmlElementsData={marsPoints}
-        htmlLat="lat"
-        htmlLng="lng"
-        htmlAltitude={0.01}
-        htmlElement={(d) => {
-          const outer = document.createElement("div");
-          outer.style.pointerEvents = "none";
-          const wrapper = document.createElement("div");
-          wrapper.style.display = "flex";
-          wrapper.style.alignItems = "center";
-          wrapper.style.whiteSpace = "nowrap";
-          wrapper.style.transition = "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)";
-          if (d.isFocused) {
-            wrapper.style.transform = "translateY(1.25rem) scale(1.4)";
-            wrapper.style.zIndex = "10";
-          } else {
-            wrapper.style.transform = "translateY(1.25rem) scale(1)";
-            wrapper.style.zIndex = "1";
-          }
-          const label = document.createElement("span");
-          label.textContent = d.mission.name;
-          label.style.color = d.isFocused ? "#D8B766" : "#ECEAE6";
-          label.style.fontSize = "0.75rem";
-          label.style.fontFamily = "'JetBrains Mono', system-ui, sans-serif";
-          label.style.fontWeight = d.isFocused ? "700" : "500";
-          label.style.textShadow = d.isFocused ? "0 0 0.75rem rgba(242,184,75,0.8)" : "0 0 0.25rem rgba(0,0,0,0.8)";
-          label.style.outline = d.isFocused ? "0.125rem dashed #ECEAE6" : "none";
-          label.style.outlineOffset = d.isFocused ? "0.25rem" : "none";
-          label.style.padding = d.isFocused ? "0.125rem" : "none";
-          wrapper.appendChild(label);
-          outer.appendChild(wrapper);
-          return outer;
+    <div
+      className="relative h-full w-full outline-none"
+      tabIndex={-1}
+      ref={globeContainerRef}
+      onMouseDown={(event) => {
+        // Keep keyboard focus and its corresponding controls stable during a click.
+        if (event.button === 0 && event.target.closest("button, a")) event.preventDefault();
+      }}
+    >
+      {/* Keep native orbit/zoom gestures off the canvas. The wrapper owns
+          rotation so that dragging a label also respects the speed limit. */}
+      <div
+        className="isolate h-full w-full cursor-grab touch-none select-none [&_canvas]:pointer-events-none"
+        {...dragHandlers}
+        onClick={(event) => {
+          const marker = event.target.closest(".mission-marker");
+          if (marker) openMission(Number(marker.dataset.index));
         }}
-        htmlElementVisibilityModifier={(el, isVisible) => {
-          el.style.opacity = isVisible ? "1" : "0";
-          el.style.pointerEvents = isVisible ? "auto" : "none";
-        }}
-      />)}
+      >
+        {dimensions.width > 0 && dimensions.height > 0 && (
+          <Globe
+            width={dimensions.width}
+            height={dimensions.height}
+            ref={globeRef}
+            globeImageUrl="/textures/mars-color.webp"
+            bumpImageUrl="/textures/mars-texture.webp"
+            backgroundColor="#05070a"
+            backgroundImageUrl="/starsbg1.jpg"
+            animateIn={true}
+            enablePointerInteraction={false}
+            showAtmosphere={true}
+            atmosphereColor="#cb7b52"
+            atmosphereAltitude={0.12}
+            objectsData={marsPoints}
+            objectLat="lat"
+            objectLng="lng"
+            objectAltitude={MARKER_ALTITUDE}
+            objectFacesSurface={false}
+            objectThreeObject={makeGlowObject}
+            htmlElementsData={marsPoints}
+            htmlLat="lat"
+            htmlLng="lng"
+            htmlAltitude={MARKER_ALTITUDE}
+            htmlElement={makeMissionMarker}
+          />
+        )}
+      </div>
       <ResetBtn
         globeRef={globeRef}
         resetButtonRef={resetButtonRef}
@@ -217,6 +229,9 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
         pressedKeys={pressedKeys}
         apiRef={panelApiRef}
         onPhotoCountChange={setPhotoCount}
+        onClose={closePanel}
+        onToggleZoom={toggleZoom}
+        onChangePhoto={changePhoto}
       />
       <ModeIndicator
         mode={mode}
@@ -224,6 +239,7 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
         pressedKeys={pressedKeys}
         hasLink={!!selectedMission?.mission?.external_link}
         photoCount={photoCount}
+        onAction={activateControl}
       />
     </div>
   );

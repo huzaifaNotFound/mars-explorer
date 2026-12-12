@@ -12,26 +12,24 @@ function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, creditButtonRef
     });
   };
 
-  const openProfile = () => {
-    window.open(PROFILE_URL, "_blank", "noopener,noreferrer");
-  };
-
   const rPressed = !!pressedKeys?.has("r");
   const hPressed = !!pressedKeys?.has("h");
 
   return (
     <>
-      <img className="absolute top-8 left-12 h-15" src="/nasa.png" alt="Nasa Text" />
+      <img className="pointer-events-none absolute top-8 left-12 h-15" src="/nasa.png" alt="Nasa Text" />
       <span className="absolute top-10.5 left-60 font-mono text-base text-text-muted capitalize">
         PLANATERY EXPLORATION
       </span>
       <span className="absolute top-17 left-60 font-mono text-base text-text-muted capitalize">A SEARCH FOR LIFE</span>
 
       <div className="absolute bottom-28 left-12 z-6 flex flex-col items-start gap-3">
-        <button
+        <a
           ref={creditButtonRef}
           tabIndex={-1}
-          onClick={openProfile}
+          href={PROFILE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
           title="by M. Huzaifa (H)"
           className="
                 relative
@@ -43,7 +41,7 @@ function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, creditButtonRef
             border border-accent-amber/30
           text-text-primary
             text-base font-medium
-            cursor-pointer
+            cursor-pointer hover:bg-bg-surface hover:border-accent-amber active:scale-95
             backdrop-blur-[6px]
             tracking-wider
             transition-all duration-200 ease-in-out
@@ -58,7 +56,7 @@ function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, creditButtonRef
              group "
         >
           <span
-            className={`absolute -top-5 -right-5 flex items-center justify-center w-8 h-7 px-1 text-sm font-mono font-semibold leading-none rounded border border-accent-amber pointer-events-none group-focus:-translate-y-1 group-focus:translate-x-1 transition-all duration-400 ease-in-out ${
+            className={`absolute -top-5 -right-5 flex items-center justify-center w-8 h-7 px-1 text-sm font-mono font-semibold leading-none rounded border border-accent-amber group-focus:-translate-y-1 group-focus:translate-x-1 transition-all duration-400 ease-in-out ${
               hPressed ? "bg-accent-amber/60 text-text-primary scale-90" : "bg-accent-amber/20 text-accent-amber"
             }`}
           >
@@ -72,7 +70,7 @@ function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, creditButtonRef
               github.com/huzaifaNotFound
             </span>
           </span>
-        </button>
+        </a>
 
         <div className="font-inter text-text-primary bg-bg-primary rounded-sm border border-white/15 p-5">
           <div className="text-lg mb-3 font-space">Mars</div>
@@ -113,7 +111,7 @@ function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, creditButtonRef
             border border-accent-amber/30
           text-text-primary
             text-base font-medium
-            cursor-pointer
+            cursor-pointer hover:bg-bg-surface hover:border-accent-amber active:scale-95
             backdrop-blur-[6px]
             tracking-wider
             transition-all duration-200 ease-in-out
@@ -129,7 +127,7 @@ function ResetBtn({ globeRef, globeContainerRef, resetButtonRef, creditButtonRef
         >
           <span
             id="r"
-            className={`absolute -top-5 -right-5 flex items-center justify-center w-8 h-7 px-1 text-sm font-mono font-semibold leading-none rounded border border-accent-amber pointer-events-none group-focus:-translate-y-1 group-focus:translate-x-1 transition-all duration-400 ease-in-out ${
+            className={`absolute -top-5 -right-5 flex items-center justify-center w-8 h-7 px-1 text-sm font-mono font-semibold leading-none rounded border border-accent-amber group-focus:-translate-y-1 group-focus:translate-x-1 transition-all duration-400 ease-in-out ${
               rPressed ? "bg-accent-amber/60 text-text-primary scale-90" : "bg-accent-amber/20 text-accent-amber"
             }`}
           >
