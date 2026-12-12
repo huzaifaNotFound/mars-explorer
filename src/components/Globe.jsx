@@ -6,6 +6,7 @@ import ResetBtn from "./ResetBtn";
 import MissionPanel from "./missionPanel";
 import ModeIndicator from "./ModeIndicator";
 import useGlobeKeyboard from "../hooks/useGlobeKeyboard";
+import useWelcomeView from "../hooks/useWelcomeView";
 import useGlobeDrag from "../hooks/useGlobeDrag";
 
 // Put the northern label above its dot for closely spaced landing sites.
@@ -80,35 +81,8 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
     glowTextureRef.current = createGlowTexture();
     return () => glowTextureRef.current?.dispose();
   }, []);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!globeRef.current) return;
-      if (typeof globeRef.current.globeMaterial === "function") {
-        const globeMaterial = globeRef.current.globeMaterial();
-        globeMaterial.roughness = 1.0;
-        globeMaterial.metalness = 0.0;
-        const loader = new THREE.TextureLoader();
-        loader.load("/textures/mars-texture.png", (bumpTex) => {
-          globeMaterial.bumpMap = bumpTex;
-          globeMaterial.bumpScale = 0.8;
-          globeMaterial.needsUpdate = true;
-        });
-      }
-      if (typeof globeRef.current.scene === "function") {
-        const scene = globeRef.current.scene();
-        const ambientLight = scene.children.find((c) => c.type === "AmbientLight");
-        if (ambientLight) {
-          ambientLight.intensity = 0.3;
-        }
-        const dirLight = scene.children.find((c) => c.type === "DirectionalLight");
-        if (dirLight) {
-          dirLight.intensity = 2.5;
-          dirLight.position.set(1.5, 0.5, 1);
-        }
-      }
-    }, 100);
-    return () => clearTimeout(timer);
-  }, []);
+  const onGlobeReady = useWelcomeView(globeRef, dimensions, !keyboardEnabled);
+
   const marsPointsBase = useMemo(() => {
     return surfaceMissions.flatMap((mission) =>
       mission.surface_locations.map((location) => ({
@@ -120,12 +94,13 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
     );
   }, []);
   const marsPoints = useMemo(() => {
+    if (!keyboardEnabled) return [];
     return marsPointsBase.map((point, index) => ({
       ...point,
       index,
       isFocused: (mode === "navigate" || mode === "panel") && index === focusedIndex,
     }));
-  }, [marsPointsBase, mode, focusedIndex]);
+  }, [marsPointsBase, mode, focusedIndex, keyboardEnabled]);
   useEffect(() => {
     if ((mode === "navigate" || mode === "panel") && globeRef.current && marsPointsBase.length > 0) {
       const point = marsPointsBase[focusedIndex];
@@ -180,7 +155,9 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
       {/* Keep native orbit/zoom gestures off the canvas. The wrapper owns
           rotation so that dragging a label also respects the speed limit. */}
       <div
-        className="isolate h-full w-full cursor-grab touch-none select-none [&_canvas]:pointer-events-none"
+        className={`isolate h-full w-full cursor-grab touch-none select-none [&_canvas]:pointer-events-none ${
+          keyboardEnabled ? "" : "welcome-sky"
+        }`}
         {...dragHandlers}
         onClick={(event) => {
           const marker = event.target.closest(".mission-marker");
@@ -192,15 +169,16 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
             width={dimensions.width}
             height={dimensions.height}
             ref={globeRef}
+            onGlobeReady={onGlobeReady}
             globeImageUrl="/textures/mars-color.webp"
             bumpImageUrl="/textures/mars-texture.webp"
-            backgroundColor="#05070a"
-            backgroundImageUrl="/starsbg1.jpg"
-            animateIn={true}
+            backgroundColor={keyboardEnabled ? "#05070a" : "rgba(0,0,0,0)"}
+            backgroundImageUrl={keyboardEnabled ? "/starsbg1.jpg" : null}
+            animateIn={false}
             enablePointerInteraction={false}
             showAtmosphere={true}
-            atmosphereColor="#cb7b52"
-            atmosphereAltitude={0.12}
+            atmosphereColor={keyboardEnabled ? "#cb7b52" : "#ffa469"}
+            atmosphereAltitude={keyboardEnabled ? 0.12 : 0.08}
             objectsData={marsPoints}
             objectLat="lat"
             objectLng="lng"
@@ -215,32 +193,34 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
           />
         )}
       </div>
-      <ResetBtn
-        globeRef={globeRef}
-        resetButtonRef={resetButtonRef}
-        creditButtonRef={creditButtonRef}
-        globeContainerRef={globeContainerRef}
-        onReset={exitToGlobe}
-        pressedKeys={pressedKeys}
-      />
-      <MissionPanel
-        mission={selectedMission}
-        focusZone={focusZone}
-        pressedKeys={pressedKeys}
-        apiRef={panelApiRef}
-        onPhotoCountChange={setPhotoCount}
-        onClose={closePanel}
-        onToggleZoom={toggleZoom}
-        onChangePhoto={changePhoto}
-      />
-      <ModeIndicator
-        mode={mode}
-        focusZone={focusZone}
-        pressedKeys={pressedKeys}
-        hasLink={!!selectedMission?.mission?.external_link}
-        photoCount={photoCount}
-        onAction={activateControl}
-      />
+      <div hidden={!keyboardEnabled}>
+        <ResetBtn
+          globeRef={globeRef}
+          resetButtonRef={resetButtonRef}
+          creditButtonRef={creditButtonRef}
+          globeContainerRef={globeContainerRef}
+          onReset={exitToGlobe}
+          pressedKeys={pressedKeys}
+        />
+        <MissionPanel
+          mission={selectedMission}
+          focusZone={focusZone}
+          pressedKeys={pressedKeys}
+          apiRef={panelApiRef}
+          onPhotoCountChange={setPhotoCount}
+          onClose={closePanel}
+          onToggleZoom={toggleZoom}
+          onChangePhoto={changePhoto}
+        />
+        <ModeIndicator
+          mode={mode}
+          focusZone={focusZone}
+          pressedKeys={pressedKeys}
+          hasLink={!!selectedMission?.mission?.external_link}
+          photoCount={photoCount}
+          onAction={activateControl}
+        />
+      </div>
     </div>
   );
 }

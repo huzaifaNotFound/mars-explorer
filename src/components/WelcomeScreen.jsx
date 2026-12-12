@@ -1,67 +1,42 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import missions from "../assets/surfacemissions.json";
+import "./welcome.css";
+
 export default function WelcomeScreen({ onClose }) {
+  const enterButton = useRef(null);
+
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    function handleKey(event) {
+      if (event.key === "Tab") enterButton.current?.focus();
+      if (event.key === "Escape" || event.key === "Enter") onClose();
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
   }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 ">
-      <section className="w-[50vw] max-w-2xl border border-white/15 bg-bg-primary px-7 py-6 rounded-sm">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4">
-          <span className="font-mono text-xs tracking-[0.18em] text-text-muted"> MARS / EXPLORER </span>
-          <button onClick={onClose} aria-label="Close welcome" className="font-mono text-xs text-text-muted hover:text-text-primary"> ESC </button>
-        </div>
-        <div className="py-5">
-          <h1 className="font-space text-3xl font-semibold tracking-tight text-text-primary"> Mars Explorer </h1>
-
-          <p className="mt-1 font-mono text-xs text-accent-amber/80"> SURFACE MISSION ARCHIVE </p>
-        </div>
-
-    
-
-        <div className="relative border border-white/15 bg-bg-surface ">
-          <img src="/mars-globe.png" alt="Mars" draggable={false} className="block h-[220px] w-full object-cover" />
-
-   
-
-          <span className="absolute left-2 top-2 bg-bg-primary px-2 py-1 font-mono text-[10px] text-text-muted">
-            MARS
-          </span>
-
-        
-        </div>
-
-
-        <div className="mt-5">
-          <h2 className="font-mono text-sm text-accent-amber/90"> WELCOME </h2>
-
-          <p className="mt-2 max-w-xl text-sm leading-6 text-text-primary/85">
-            Explore the surface of Mars through the missions that reached it. Navigate the globe, move between landing
-            sites, and inspect mission information using your keyboard.
-          </p>
-
-          <p className="mt-3 max-w-xl text-sm leading-6 text-accent-red">
-            You can also drag Mars to rotate it and click a mission to open it.
-          </p>
-        </div>
-
-    
-
-        <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
-          <span className="font-mono text-[11px] tracking-wide text-text-muted"> KEYBOARD &amp; MOUSE </span>
-
-          <button onClick={onClose} className="border border-accent-amber/40 bg-accent-amber/10 hover:bg-accent-amber/25 px-2.5 py-1.5 rounded-sm font-inter text-xs text-accent-amber">
-            ESC TO BEGIN
-          </button>
-        </div>
-      </section>
-    </div>
+    <section className="welcome" aria-labelledby="welcome-title">
+      <div className="welcome-content">
+        <h1 id="welcome-title">
+          <span className="sr-only">Mars Explorer</span>
+          <svg aria-hidden="true" className="welcome-mars" viewBox="0 0 526 80" fill="currentColor">
+            <path d="M0 78V2H17L58 51 99 2H116V78H98V27L58 74 18 27V78Z" />
+            <path d="M138 78 188 2H208L258 78H236L198 19 160 78Z" />
+            <path fillRule="evenodd" d="M282 78V2H361C399 2 400 50 369 54L398 78H370L342 55H300V78ZM300 17V40H359C377 40 377 17 359 17Z" />
+            <path d="M521 2V17H441C429 17 429 32 441 32H499C533 32 533 78 499 78H417V63H498C510 63 510 47 498 47H440C407 47 407 2 440 2Z" />
+          </svg>
+          <span className="welcome-explorer" aria-hidden="true">Explorer</span>
+        </h1>
+        <p>
+          Follow {missions.length} missions to the surface of Mars, from the first landers to today’s rovers.
+        </p>
+        <button ref={enterButton} type="button" onClick={onClose} className="welcome-enter">
+          Explore missions
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+            <path d="M2 12h19m-7-7 7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </section>
   );
 }
