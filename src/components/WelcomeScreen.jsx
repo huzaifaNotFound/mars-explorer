@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import missions from "../assets/surfacemissions.json";
 import "./welcome.css";
 
-export default function WelcomeScreen({ open, onClose }) {
+export default function WelcomeScreen({ open, loading, onClose }) {
   const enterButton = useRef(null);
 
   useEffect(() => {
@@ -31,12 +31,15 @@ export default function WelcomeScreen({ open, onClose }) {
         <p>
           Follow {missions.length} missions to the surface of Mars, from the first landers to today’s rovers.
         </p>
-        <button ref={enterButton} type="button" onClick={onClose} className="welcome-enter">
-          Explore missions
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-            <path d="M2 12h19m-7-7 7 7-7 7" />
-          </svg>
-        </button>
+        <div className="welcome-action">
+          <button ref={enterButton} type="button" onClick={onClose} className="welcome-enter">
+            Explore missions
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <path d="M2 12h19m-7-7 7 7-7 7" />
+            </svg>
+          </button>
+          <div className="welcome-progress" role="progressbar" aria-label="Loading Mars" aria-hidden={!loading} />
+        </div>
       </div>
     </section>
   );

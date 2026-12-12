@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import {
   BackSide, MathUtils, Mesh, MeshBasicMaterial, SphereGeometry, SRGBColorSpace, TextureLoader,
 } from "three";
@@ -36,9 +36,8 @@ function useStarField(globeRef, starsRef, mounted) {
 }
 
 export default function useWelcomeView({
-  globeRef, globeContainerRef, glowMaterialRef, dimensions: { width, height }, welcome,
+  globeRef, globeContainerRef, glowMaterialRef, dimensions: { width, height }, welcome, ready,
 }) {
-  const [ready, setReady] = useState(false);
   const starsRef = useRef(null);
   useStarField(globeRef, starsRef, width > 0 && height > 0);
   // A remount after resizing below the desktop breakpoint skips the entrance.
@@ -107,6 +106,4 @@ export default function useWelcomeView({
     pullBack(performance.now());
     return () => cancelAnimationFrame(id);
   }, [globeRef, globeContainerRef, glowMaterialRef, starsRef, height, width, welcome, ready]);
-
-  return () => setReady(true);
 }

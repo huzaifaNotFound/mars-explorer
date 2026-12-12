@@ -18,9 +18,12 @@ function endDrag(drag) {
   if (drag.target.hasPointerCapture(drag.id)) {
     drag.target.releasePointerCapture(drag.id);
   }
+  // A pointOfView rotation cancels any running zoom. Wait until the final
+  // pointer movement so further dragging cannot strand the camera zoomed in.
+  drag.zoomOut?.();
 }
 
-export default function useGlobeDrag(globeRef, enabled) {
+export default function useGlobeDrag({ globeRef, enabled, navigationTarget, exitToGlobe }) {
   const current = useRef(null);
   const suppressClick = useRef(false);
 
@@ -61,7 +64,17 @@ export default function useGlobeDrag(globeRef, enabled) {
     // a stalled frame must never queue up a spin after the pointer stops.
     const limit = MAX_DEGREES_PER_SECOND * Math.min(now - drag.time, 50) / 1000;
     const scale = Math.min(160 / drag.surface.clientHeight, limit / distance);
-    rotateGlobe(globeRef.current, dy * scale, -dx * scale);
+    const globe = globeRef.current;
+    rotateGlobe(globe, dy * scale, -dx * scale);
+    if (navigationTarget && !drag.zoomOut) {
+      // A negative dot product means the site is more than 90° from the
+      // camera, even near the poles or across the longitude seam.
+      const site = globe.getCoords(navigationTarget.lat, navigationTarget.lng);
+      if (globe.camera().position.dot(site) < 0) {
+        exitToGlobe();
+        drag.zoomOut = () => globe.pointOfView({ altitude: 2.5 }, 800);
+      }
+    }
     drag.x = drag.nextX;
     drag.y = drag.nextY;
     drag.time = now;
@@ -74,6 +87,11 @@ export default function useGlobeDrag(globeRef, enabled) {
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_THRESHOLD) return;
       suppressClick.current = true;
       drag.surface.classList.add("globe-dragging");
+      // The marker can disappear during a drag when navigation ends.
+      if (drag.target !== drag.surface) {
+        drag.target = drag.surface;
+        drag.target.setPointerCapture(drag.id);
+      }
     }
     drag.nextX = event.clientX;
     drag.nextY = event.clientY;
@@ -83,9 +101,13 @@ export default function useGlobeDrag(globeRef, enabled) {
   function finish(event) {
     const drag = current.current;
     if (!drag || drag.id !== event.pointerId) return;
+    if (event.type === "lostpointercapture" && event.target !== drag.target) return;
     current.current = null;
+    if (event.type === "pointerup" && drag.frame !== null) {
+      cancelAnimationFrame(drag.frame);
+      rotate(drag);
+    }
     endDrag(drag);
-    if (event.type === "pointerup" && drag.frame !== null) rotate(drag);
   }
 
   return {

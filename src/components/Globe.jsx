@@ -6,6 +6,7 @@ import ResetBtn from "./ResetBtn";
 import MissionPanel from "./missionPanel";
 import ModeIndicator from "./ModeIndicator";
 import useGlobeKeyboard from "../hooks/useGlobeKeyboard";
+import useMarsSurface from "../hooks/useMarsSurface";
 import useWelcomeView from "../hooks/useWelcomeView";
 import useGlobeDrag from "../hooks/useGlobeDrag";
 
@@ -43,7 +44,7 @@ function createGlowTexture() {
 }
 const GLOW_SCALE = 0.05;
 const MARKER_ALTITUDE = 0.02;
-export default function MarsGlobe({ keyboardEnabled = true }) {
+export default function MarsGlobe({ keyboardEnabled = true, onReadyChange }) {
   const globeRef = useRef();
   const glowMaterialRef = useRef();
   const resetButtonRef = useRef();
@@ -55,6 +56,10 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
   const [selectedMission, setSelectedMission] = useState(null);
   const [photoCount, setPhotoCount] = useState(0);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+  const mounted = dimensions.width > 0 && dimensions.height > 0;
+  const surface = useMarsSurface(mounted);
+  const [globeReady, setGlobeReady] = useState(false);
+  const ready = globeReady && !!surface;
   useEffect(() => {
     if (keyboardEnabled) globeContainerRef.current?.focus();
   }, [keyboardEnabled]);
@@ -90,13 +95,21 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
       material.dispose();
     };
   }, []);
-  const onGlobeReady = useWelcomeView({
+  useWelcomeView({
     globeRef,
     globeContainerRef,
     glowMaterialRef,
     dimensions,
+    ready,
     welcome: !keyboardEnabled,
   });
+  useEffect(() => {
+    // Resizing back to desktop width can remount the globe. Only the
+    // welcome screen needs the loader, never replay it inside the map.
+    if (keyboardEnabled) return;
+    const frame = requestAnimationFrame(() => onReadyChange(ready));
+    return () => cancelAnimationFrame(frame);
+  }, [ready, keyboardEnabled, onReadyChange]);
 
   const marsPointsBase = useMemo(() => {
     return surfaceMissions.flatMap((mission) =>
@@ -130,7 +143,7 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
     return sprite;
   }, []);
   const {
-    pressedKeys, focusZone, exitToGlobe, openMission, closePanel,
+    pressedKeys, focusZone, exitToGlobe, leaveNavigation, openMission, closePanel,
     activateControl, toggleZoom, changePhoto,
   } = useGlobeKeyboard({
     globeRef,
@@ -147,7 +160,10 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
     panelApiRef,
     enabled: keyboardEnabled,
   });
-  const dragHandlers = useGlobeDrag(globeRef, keyboardEnabled && focusZone !== "zoom");
+  const navigationTarget = mode === "navigate" ? marsPointsBase[focusedIndex] : null;
+  const dragHandlers = useGlobeDrag({
+    globeRef, enabled: keyboardEnabled && focusZone !== "zoom", navigationTarget, exitToGlobe,
+  });
 
   return (
     <div
@@ -158,25 +174,31 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
         // Keep keyboard focus and its corresponding controls stable during a click.
         if (event.button === 0 && event.target.closest("button, a")) event.preventDefault();
       }}
+      onClick={(event) => {
+        if (!navigationTarget || event.target.closest("button, a")) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        const hit = globeRef.current?.toGlobeCoords(event.clientX - bounds.left, event.clientY - bounds.top);
+        if (!hit) leaveNavigation();
+      }}
     >
       {/* Keep native orbit/zoom gestures off the canvas. The wrapper owns
           rotation so that dragging a label also respects the speed limit. */}
       <div
         className="globe-sky isolate h-full w-full cursor-grab touch-none select-none [&_canvas]:pointer-events-none"
+        data-loading={!ready || undefined}
         {...dragHandlers}
         onClick={(event) => {
           const marker = event.target.closest(".mission-marker");
           if (marker) openMission(Number(marker.dataset.index));
         }}
       >
-        {dimensions.width > 0 && dimensions.height > 0 && (
+        {mounted && (
           <Globe
             width={dimensions.width}
             height={dimensions.height}
             ref={globeRef}
-            onGlobeReady={onGlobeReady}
-            globeImageUrl="/textures/mars-color.webp"
-            bumpImageUrl="/textures/mars-texture.webp"
+            onGlobeReady={() => setGlobeReady(true)}
+            globeMaterial={surface}
             backgroundColor="rgba(0,0,0,0)"
             animateIn={false}
             enablePointerInteraction={false}

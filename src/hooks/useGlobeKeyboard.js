@@ -241,28 +241,16 @@ export default function useGlobeKeyboard({
     }
   }, [setFocusedIndex, setSelectedMission]);
 
+  const leaveNavigation = useCallback(() => {
+    if (modeRef.current !== "navigate") return;
+    globeRef.current?.pointOfView({ altitude: 2.5 }, 800);
+    exitToGlobe();
+  }, [exitToGlobe, globeRef]);
+
   const toggleNavigation = useCallback(() => {
-    const mode = modeRef.current;
+    if (modeRef.current === "navigate") return leaveNavigation();
+
     const pov = globeRef.current?.pointOfView();
-
-    if (mode === "navigate") {
-      if (pov) {
-        globeRef.current.pointOfView(
-          {
-            lat: pov.lat,
-            lng: pov.lng,
-            altitude: 2.5,
-          },
-          800
-        );
-      }
-
-      applyMode("globe");
-      focusGlobe();
-
-      return;
-    }
-
     const points = marsPointsBaseRef.current;
 
     if (pov && points.length > 0) {
@@ -293,7 +281,7 @@ export default function useGlobeKeyboard({
 
     applyMode("navigate");
     focusGlobe();
-  }, [applyMode, focusGlobe, globeRef, setFocusedIndex]);
+  }, [applyMode, focusGlobe, globeRef, leaveNavigation, setFocusedIndex]);
 
   const changePhoto = useCallback((dir) => {
     focusGlobe();
@@ -480,6 +468,7 @@ export default function useGlobeKeyboard({
     openMission,
     closePanel,
     exitToGlobe,
+    leaveNavigation,
     toggleZoom,
     changePhoto,
     activateControl,
