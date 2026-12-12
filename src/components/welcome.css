@@ -1,0 +1,167 @@
+/* A continuous sky behind the transparent canvas, including while textures load. */
+.globe-sky {
+  background: #05070a url("/starsbg1.jpg") 50% 63% / max(205%, 2300px) auto;
+}
+
+.globe-sky[data-loading] canvas {
+  visibility: hidden;
+}
+
+.welcome[hidden] {
+  opacity: 0;
+  display: none;
+}
+
+.globe-controls, .mission-marker {
+  opacity: var(--map-opacity, 1);
+}
+
+[data-map-hidden] :is(.globe-controls, .mission-marker) {
+  pointer-events: none;
+}
+
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: max(21rem, 62%) 1fr;
+  place-items: center;
+  overflow: auto;
+  color: var(--color-text-primary);
+  font-family: var(--font-inter);
+  text-align: center;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 20%), rgb(0 0 0 / 50%) 35%, transparent 60%);
+}
+
+.welcome-content {
+  padding: 1.5rem;
+  transform: translateY(2vh);
+}
+
+.welcome-mars {
+  display: block;
+  width: clamp(21rem, min(43vw, 61vh), 40rem);
+  margin-inline: auto;
+}
+
+.welcome-explorer {
+  display: block;
+  margin-top: clamp(12px, 2.3vh, 30px);
+  font-size: clamp(16px, 2.6vh, 30px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.72em;
+  text-indent: 0.72em;
+  text-transform: uppercase;
+}
+
+.welcome-content p {
+  max-width: 42ch;
+  margin: clamp(22px, 4.2vh, 50px) auto 0;
+  font-size: clamp(16px, 2.05vh, 21px);
+  line-height: 1.55;
+  text-wrap: balance;
+  color: #d1cbc4;
+}
+
+.welcome-action {
+  position: relative;
+  width: fit-content;
+  margin: clamp(22px, 3.7vh, 44px) auto 0;
+}
+
+.welcome-progress {
+  position: absolute;
+  inset: calc(100% + 16px) 0 auto;
+  height: 2px;
+  overflow: hidden;
+  background: rgb(255 216 79 / 20%);
+  pointer-events: none;
+}
+
+.welcome-progress::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: #ffda4f;
+}
+
+.welcome-progress[aria-hidden="true"] {
+  opacity: 0;
+}
+
+.welcome-enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5em;
+  padding: 0.85em 1.45em;
+  border-radius: 4px;
+  color: var(--color-bg-primary);
+  background: var(--color-accent-amber);
+  font-size: clamp(15px, 1.8vh, 18px);
+  font-weight: 600;
+  transition: background-color 160ms ease;
+}
+
+.welcome-enter svg {
+  width: 1.35em;
+  height: 1.35em;
+}
+
+.welcome-enter:hover {
+  background: #f3d593;
+}
+
+.welcome-enter:active {
+  background: #c8a457;
+}
+
+.welcome-enter:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 5px;
+}
+
+.welcome ::selection {
+  background: var(--color-accent-amber);
+  color: var(--color-bg-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-progress[aria-hidden="false"]::after {
+    transform-origin: left;
+    animation: load-mars 1.15s ease-in-out infinite alternate;
+  }
+
+  @keyframes load-mars {
+    from { transform: translateX(0) scaleX(0.26); }
+    50% { transform: translateX(22%) scaleX(0.56); }
+    to { transform: translateX(74%) scaleX(0.26); }
+  }
+
+  .welcome-progress[aria-hidden="true"] {
+    transition: opacity 240ms ease-out;
+  }
+
+  main[inert] .globe-sky[data-loading] canvas {
+    opacity: 0;
+    translate: 0 12vh;
+  }
+
+  .globe-sky canvas {
+    transition: opacity 620ms ease-out, translate 850ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .welcome {
+    transition: opacity 180ms ease-out, display 180ms allow-discrete;
+  }
+
+  .welcome-enter svg {
+    transition: translate 220ms ease-out;
+  }
+
+  .welcome-enter:hover svg {
+    translate: 0.25em 0;
+  }
+}

@@ -64,8 +64,7 @@ export default function ModeIndicator({ mode, focusZone = "view", pressedKeys, h
 
       <div
         key={context}
-        className="flex items-center space-x-4"
-        style={{ animation: "modeIndicatorFadeIn 300ms ease-out" }}
+        className="flex items-center space-x-4 motion-safe:animate-[modeIndicatorFadeIn_300ms_ease-out]"
       >
         {context === "globe" && (
           <>

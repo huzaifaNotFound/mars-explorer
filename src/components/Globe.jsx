@@ -6,6 +6,8 @@ import ResetBtn from "./ResetBtn";
 import MissionPanel from "./missionPanel";
 import ModeIndicator from "./ModeIndicator";
 import useGlobeKeyboard from "../hooks/useGlobeKeyboard";
+import useMarsSurface from "../hooks/useMarsSurface";
+import useWelcomeView from "../hooks/useWelcomeView";
 import useGlobeDrag from "../hooks/useGlobeDrag";
 
 // Put the northern label above its dot for closely spaced landing sites.
@@ -42,9 +44,9 @@ function createGlowTexture() {
 }
 const GLOW_SCALE = 0.05;
 const MARKER_ALTITUDE = 0.02;
-export default function MarsGlobe({ keyboardEnabled = true }) {
+export default function MarsGlobe({ keyboardEnabled = true, onReadyChange }) {
   const globeRef = useRef();
-  const glowTextureRef = useRef();
+  const glowMaterialRef = useRef();
   const resetButtonRef = useRef();
   const creditButtonRef = useRef();
   const globeContainerRef = useRef();
@@ -54,6 +56,10 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
   const [selectedMission, setSelectedMission] = useState(null);
   const [photoCount, setPhotoCount] = useState(0);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+  const mounted = dimensions.width > 0 && dimensions.height > 0;
+  const surface = useMarsSurface(mounted);
+  const [globeReady, setGlobeReady] = useState(false);
+  const ready = globeReady && !!surface;
   useEffect(() => {
     if (keyboardEnabled) globeContainerRef.current?.focus();
   }, [keyboardEnabled]);
@@ -77,38 +83,34 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
   }, []);
 
   useEffect(() => {
-    glowTextureRef.current = createGlowTexture();
-    return () => glowTextureRef.current?.dispose();
+    const material = new THREE.SpriteMaterial({
+      map: createGlowTexture(),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    glowMaterialRef.current = material;
+    return () => {
+      material.map.dispose();
+      material.dispose();
+    };
   }, []);
+  useWelcomeView({
+    globeRef,
+    globeContainerRef,
+    glowMaterialRef,
+    dimensions,
+    ready,
+    welcome: !keyboardEnabled,
+  });
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!globeRef.current) return;
-      if (typeof globeRef.current.globeMaterial === "function") {
-        const globeMaterial = globeRef.current.globeMaterial();
-        globeMaterial.roughness = 1.0;
-        globeMaterial.metalness = 0.0;
-        const loader = new THREE.TextureLoader();
-        loader.load("/textures/mars-texture.png", (bumpTex) => {
-          globeMaterial.bumpMap = bumpTex;
-          globeMaterial.bumpScale = 0.8;
-          globeMaterial.needsUpdate = true;
-        });
-      }
-      if (typeof globeRef.current.scene === "function") {
-        const scene = globeRef.current.scene();
-        const ambientLight = scene.children.find((c) => c.type === "AmbientLight");
-        if (ambientLight) {
-          ambientLight.intensity = 0.3;
-        }
-        const dirLight = scene.children.find((c) => c.type === "DirectionalLight");
-        if (dirLight) {
-          dirLight.intensity = 2.5;
-          dirLight.position.set(1.5, 0.5, 1);
-        }
-      }
-    }, 100);
-    return () => clearTimeout(timer);
-  }, []);
+    // Resizing back to desktop width can remount the globe. Only the
+    // welcome screen needs the loader, never replay it inside the map.
+    if (keyboardEnabled) return;
+    const frame = requestAnimationFrame(() => onReadyChange(ready));
+    return () => cancelAnimationFrame(frame);
+  }, [ready, keyboardEnabled, onReadyChange]);
+
   const marsPointsBase = useMemo(() => {
     return surfaceMissions.flatMap((mission) =>
       mission.surface_locations.map((location) => ({
@@ -136,19 +138,12 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
   const makeGlowObject = useCallback(() => {
     const radius = globeRef.current?.getGlobeRadius?.() ?? 100;
     const size = radius * GLOW_SCALE;
-    const material = new THREE.SpriteMaterial({
-      map: glowTextureRef.current,
-      color: 0xffffff,
-      transparent: true,
-      depthWrite: false,
-      depthTest: true,
-    });
-    const sprite = new THREE.Sprite(material);
+    const sprite = new THREE.Sprite(glowMaterialRef.current);
     sprite.scale.set(size, size, 1);
     return sprite;
   }, []);
   const {
-    pressedKeys, focusZone, exitToGlobe, openMission, closePanel,
+    pressedKeys, focusZone, exitToGlobe, leaveNavigation, openMission, closePanel,
     activateControl, toggleZoom, changePhoto,
   } = useGlobeKeyboard({
     globeRef,
@@ -165,7 +160,10 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
     panelApiRef,
     enabled: keyboardEnabled,
   });
-  const dragHandlers = useGlobeDrag(globeRef, keyboardEnabled && focusZone !== "zoom");
+  const navigationTarget = mode === "navigate" ? marsPointsBase[focusedIndex] : null;
+  const dragHandlers = useGlobeDrag({
+    globeRef, enabled: keyboardEnabled && focusZone !== "zoom", navigationTarget, exitToGlobe,
+  });
 
   return (
     <div
@@ -176,27 +174,33 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
         // Keep keyboard focus and its corresponding controls stable during a click.
         if (event.button === 0 && event.target.closest("button, a")) event.preventDefault();
       }}
+      onClick={(event) => {
+        if (!navigationTarget || event.target.closest("button, a")) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        const hit = globeRef.current?.toGlobeCoords(event.clientX - bounds.left, event.clientY - bounds.top);
+        if (!hit) leaveNavigation();
+      }}
     >
       {/* Keep native orbit/zoom gestures off the canvas. The wrapper owns
           rotation so that dragging a label also respects the speed limit. */}
       <div
-        className="isolate h-full w-full cursor-grab touch-none select-none [&_canvas]:pointer-events-none"
+        className="globe-sky isolate h-full w-full cursor-grab touch-none select-none [&_canvas]:pointer-events-none"
+        data-loading={!ready || undefined}
         {...dragHandlers}
         onClick={(event) => {
           const marker = event.target.closest(".mission-marker");
           if (marker) openMission(Number(marker.dataset.index));
         }}
       >
-        {dimensions.width > 0 && dimensions.height > 0 && (
+        {mounted && (
           <Globe
             width={dimensions.width}
             height={dimensions.height}
             ref={globeRef}
-            globeImageUrl="/textures/mars-color.webp"
-            bumpImageUrl="/textures/mars-texture.webp"
-            backgroundColor="#05070a"
-            backgroundImageUrl="/starsbg1.jpg"
-            animateIn={true}
+            onGlobeReady={() => setGlobeReady(true)}
+            globeMaterial={surface}
+            backgroundColor="rgba(0,0,0,0)"
+            animateIn={false}
             enablePointerInteraction={false}
             showAtmosphere={true}
             atmosphereColor="#cb7b52"
@@ -215,32 +219,34 @@ export default function MarsGlobe({ keyboardEnabled = true }) {
           />
         )}
       </div>
-      <ResetBtn
-        globeRef={globeRef}
-        resetButtonRef={resetButtonRef}
-        creditButtonRef={creditButtonRef}
-        globeContainerRef={globeContainerRef}
-        onReset={exitToGlobe}
-        pressedKeys={pressedKeys}
-      />
-      <MissionPanel
-        mission={selectedMission}
-        focusZone={focusZone}
-        pressedKeys={pressedKeys}
-        apiRef={panelApiRef}
-        onPhotoCountChange={setPhotoCount}
-        onClose={closePanel}
-        onToggleZoom={toggleZoom}
-        onChangePhoto={changePhoto}
-      />
-      <ModeIndicator
-        mode={mode}
-        focusZone={focusZone}
-        pressedKeys={pressedKeys}
-        hasLink={!!selectedMission?.mission?.external_link}
-        photoCount={photoCount}
-        onAction={activateControl}
-      />
+      <div className="globe-controls" hidden={!keyboardEnabled}>
+        <ResetBtn
+          globeRef={globeRef}
+          resetButtonRef={resetButtonRef}
+          creditButtonRef={creditButtonRef}
+          globeContainerRef={globeContainerRef}
+          onReset={exitToGlobe}
+          pressedKeys={pressedKeys}
+        />
+        <MissionPanel
+          mission={selectedMission}
+          focusZone={focusZone}
+          pressedKeys={pressedKeys}
+          apiRef={panelApiRef}
+          onPhotoCountChange={setPhotoCount}
+          onClose={closePanel}
+          onToggleZoom={toggleZoom}
+          onChangePhoto={changePhoto}
+        />
+        <ModeIndicator
+          mode={mode}
+          focusZone={focusZone}
+          pressedKeys={pressedKeys}
+          hasLink={!!selectedMission?.mission?.external_link}
+          photoCount={photoCount}
+          onAction={activateControl}
+        />
+      </div>
     </div>
   );
 }
